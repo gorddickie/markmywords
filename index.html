@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mark My Words</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #0f0f0f;
+      color: #e8e0d0;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 48px 24px 32px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    header h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #f5f0e8;
+    }
+
+    header h1 span {
+      color: #c9a84c;
+    }
+
+    header p {
+      margin-top: 8px;
+      color: #888;
+      font-size: 0.95rem;
+      font-style: italic;
+    }
+
+    .new-btn {
+      display: inline-block;
+      margin-top: 20px;
+      background: #c9a84c;
+      color: #0f0f0f;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: background 0.2s;
+    }
+
+    .new-btn:hover { background: #e0be6a; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 500px;
+      margin: 16px;
+    }
+
+    .modal h2 {
+      font-size: 1.3rem;
+      margin-bottom: 20px;
+      color: #f5f0e8;
+    }
+
+    .modal label {
+      display: block;
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .modal input, .modal textarea {
+      width: 100%;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e8e0d0;
+      padding: 10px 14px;
+      font-size: 1rem;
+      font-family: inherit;
+      margin-bottom: 18px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .modal input:focus, .modal textarea:focus { border-color: #c9a84c; }
+
+    .modal textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+
+    .btn-cancel {
+      background: transparent;
+      border: 1px solid #444;
+      color: #888;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .btn-cancel:hover { border-color: #666; color: #aaa; }
+
+    .btn-submit {
+      background: #c9a84c;
+      border: none;
+      color: #0f0f0f;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-submit:hover { background: #e0be6a; }
+    .btn-submit:disabled { background: #555; color: #888; cursor: not-allowed; }
+
+    /* Feed */
+    .feed {
+      max-width: 680px;
+      margin: 40px auto;
+      padding: 0 16px 60px;
+    }
+
+    .feed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .feed-header h2 {
+      font-size: 1rem;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: 1px solid #333;
+      color: #666;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn.active, .filter-btn:hover {
+      border-color: #c9a84c;
+      color: #c9a84c;
+    }
+
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 10px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      transition: border-color 0.2s;
+    }
+
+    .card:hover { border-color: #3a3a3a; }
+
+    .card.correct { border-left: 3px solid #4caf50; }
+    .card.wrong   { border-left: 3px solid #e05252; }
+    .card.pending { border-left: 3px solid #555; }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .card-author {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #c9a84c;
+    }
+
+    .card-date {
+      font-size: 0.8rem;
+      color: #555;
+    }
+
+    .card-text {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: #e8e0d0;
+      margin-bottom: 16px;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .verdict-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .verdict-badge.correct { background: #1e3a1e; color: #4caf50; }
+    .verdict-badge.wrong   { background: #3a1e1e; color: #e05252; }
+    .verdict-badge.pending { background: #222; color: #666; }
+
+    .verdict-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .verdict-btn {
+      background: transparent;
+      border: 1px solid #333;
+      color: #888;
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .verdict-btn.correct:hover { border-color: #4caf50; color: #4caf50; }
+    .verdict-btn.wrong:hover   { border-color: #e05252; color: #e05252; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #444;
+      font-style: italic;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #555;
+    }
+
+    .error-msg {
+      background: #2a1a1a;
+      border: 1px solid #5a2a2a;
+      color: #e05252;
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1><span>Mark</span> My Words</h1>
+    <p>Say it. Own it. Live with it.</p>
+    <button class="new-btn" onclick="openModal()">+ New Prediction</button>
+  </header>
+
+  <!-- New Prediction Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2>Make Your Prediction</h2>
+      <label for="author">Your name</label>
+      <input type="text" id="author" placeholder="Gord" maxlength="50">
+      <label for="prediction">Prediction</label>
+      <textarea id="prediction" placeholder="Mark my words — the Leafs will win the Cup this year." maxlength="500"></textarea>
+      <div id="modal-error" class="error-msg" style="display:none"></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-submit" id="submit-btn" onclick="submitPrediction()">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feed -->
+  <div class="feed">
+    <div class="feed-header">
+      <h2>Predictions</h2>
+      <div class="filters">
+        <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+        <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+        <button class="filter-btn" onclick="setFilter('correct', this)">✅ Correct</button>
+        <button class="filter-btn" onclick="setFilter('wrong', this)">❌ Wrong</button>
+      </div>
+    </div>
+    <div id="feed-list">
+      <div class="loading">Loading predictions…</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="supabase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
